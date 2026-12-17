@@ -261,6 +261,22 @@ def build_search():
         f.write(t)
     print("search index:", len(items), "entries")
 
+    # 404 page (live WordPress returned an empty body): search-page layout, message instead of results.
+    # Served at any depth, so turn the page's "../" links (it lives one level deep) into root-relative ones.
+    n = t.replace("<title>Търсене - Начало</title>", "<title>Страницата не е намерена - Начало</title>")
+    n = n.replace('<h1 class="page-title">Търсене</h1>', '<h1 class="page-title">Страницата не е намерена</h1>')
+    n = n.replace('current-item">Търсене</span>', 'current-item">404</span>')
+    n = n.replace(SEARCH_JS, "")
+    n = n.replace('<div id="search-results"><noscript>За търсенето е нужен JavaScript.</noscript></div>',
+                  '<div id="search-results"><p>Страницата, която търсите, не съществува или е преместена.</p>'
+                  '<p>Опитайте с търсачката вдясно или се върнете към <a href="/">началната страница</a>.</p>'
+                  '<p><a href="/" class="more-link btn btn-primary">Към началото</a></p></div>')
+    n = re.sub(r"""((?:href|src|action)=["'])\.\./""", r"\1/", n)
+    n = re.sub(r"""(srcset=["'][^"']*)""", lambda m: re.sub(r"(^|, )(srcset=[\"'])?\.\./", lambda k: k.group(1) + (k.group(2) or "") + "/", m.group(1)), n)
+    n = re.sub(r"url\((['\"]?)\.\./", r"url(\1/", n)
+    with open(lp(os.path.join(OUT, "404.html")), "w", encoding="utf-8", newline="") as f:
+        f.write(n)
+
 
 def main():
     if os.path.isdir(lp(OUT)):
